@@ -5,15 +5,18 @@
         <span class="title">{{ $t("workbench.project.title") }}</span>
         <span class="sub">{{ $t("workbench.project.subtitle") }}</span>
       </div>
-      <t-button
-        class="addBtn"
-        @click="
-          editProjectData = null;
-          dialogShow = true;
-        ">
-        <template #icon><i-plus class="addIcon" :size="20" /></template>
-        {{ $t("workbench.project.newProject") }}
-      </t-button>
+      <div class="headerActions">
+        <t-button class="importBtn" variant="outline" @click="importShow = true">按分镜导入</t-button>
+        <t-button
+          class="addBtn"
+          @click="
+            editProjectData = null;
+            dialogShow = true;
+          ">
+          <template #icon><i-plus class="addIcon" :size="20" /></template>
+          {{ $t("workbench.project.newProject") }}
+        </t-button>
+      </div>
     </div>
     <div class="list">
       <t-card hoverShadow class="card" v-for="project in allProject" :key="project.id" @click="openProject(project.id)">
@@ -48,10 +51,12 @@
     </div>
   </div>
   <projectDialog v-model="dialogShow" :projectData="editProjectData" @add="addProjectFn" @edit="editProjectFn" />
+  <importStoryboardDialog v-model="importShow" @success="onImported" />
 </template>
 
 <script setup lang="ts">
 import projectDialog from "./components/projectDialog.vue";
+import importStoryboardDialog from "./components/importStoryboardDialog.vue";
 import dayjs from "dayjs";
 import axios from "@/utils/axios";
 import projectStore from "@/stores/project";
@@ -61,6 +66,7 @@ const { clearProjectCache } = imageListCacheStore();
 const { allProject, project } = storeToRefs(projectStore());
 
 const dialogShow = ref(false);
+const importShow = ref(false);
 const editProjectData = ref<{
   id: string;
   name: string;
@@ -77,7 +83,7 @@ const editProjectData = ref<{
 } | null>(null);
 
 async function getAllProject() {
-  axios.post("/project/getProject").then(({ data }) => {
+  return axios.post("/project/getProject").then(({ data }) => {
     allProject.value = data;
   });
 }
@@ -188,6 +194,12 @@ function addProjectFn(data: {
     });
 }
 
+async function onImported(data: { projectId: number }) {
+  await getAllProject();
+  const item = allProject.value.find((project) => String(project.id) === String(data.projectId));
+  if (item) await openProject(item.id);
+}
+
 function delProjcer(projectId: string | undefined) {
   const dialog = DialogPlugin.confirm({
     header: $t("workbench.project.msg.deleteHeader"),
@@ -221,6 +233,11 @@ function delProjcer(projectId: string | undefined) {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    .headerActions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
     .title {
       font-size: 32px;
       font-weight: 600;
